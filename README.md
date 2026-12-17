@@ -4,7 +4,9 @@
 ![DuckDB](https://img.shields.io/badge/DuckDB-SQL-172033?style=flat-square&logo=duckdb&logoColor=FFD648)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68%2B-1D4ED8?style=flat-square&logo=streamlit&logoColor=white)
 [![License MIT](https://img.shields.io/badge/License-MIT-047857?style=flat-square)](LICENSE)
-<!-- Live Demo: 部署后在此填入 Streamlit Community Cloud 应用链接 -->
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Streamlit_Cloud-059669?style=flat-square&logo=streamlit&logoColor=white)](https://finsight-neacn6u4xc6zzaovag87ka.streamlit.app/)
+
+**[无需安装，点击直接在线体验（内置免 Key 本地问数模式）](https://finsight-neacn6u4xc6zzaovag87ka.streamlit.app/)**
 
 > 基于 **DuckDB 多表数仓 + 标准化财务 SQL 指标库 + Scipy 统计学检验 + Streamlit/ECharts + Text-to-SQL** 的开源行业研究与财报对比分析工具。  
 > 覆盖 **互联网（10 家）与消费（10 家）共 20 家代表上市公司 2021Q1–2025Q4 近 5 年真实季报与日度估值数据**。
