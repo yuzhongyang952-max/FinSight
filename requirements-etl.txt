@@ -1,0 +1,5 @@
+-r requirements.txt
+
+requests>=2.32.0
+yfinance>=0.2.48
+akshare>=1.15.0

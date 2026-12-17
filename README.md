@@ -1,7 +1,27 @@
 # FinSight｜上市公司财报与行业研究 SQL 智能分析平台
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-306998?style=flat-square&logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-SQL-172033?style=flat-square&logo=duckdb&logoColor=FFD648)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.68%2B-1D4ED8?style=flat-square&logo=streamlit&logoColor=white)
+[![License MIT](https://img.shields.io/badge/License-MIT-047857?style=flat-square)](LICENSE)
+<!-- Live Demo: 部署后在此填入 Streamlit Community Cloud 应用链接 -->
+
 > 基于 **DuckDB 多表数仓 + 标准化财务 SQL 指标库 + Scipy 统计学检验 + Streamlit/ECharts + Text-to-SQL** 的开源行业研究与财报对比分析工具。  
 > 覆盖 **互联网（10 家）与消费（10 家）共 20 家代表上市公司 2021Q1–2025Q4 近 5 年真实季报与日度估值数据**。
+
+## 在线界面预览
+
+**经营与估值看板** · 选择赛道和年度，对比公司盈利能力，查看最新 PE 在近五年中的位置。
+
+![经营与估值看板，展示四项核心指标、杜邦 ROE 与销售净利率对比、五年 PE 历史分位](docs/screenshots/dashboard_overview.png)
+
+**AI 自然语言问数** · 点击「消费股盈利能力」，即可核对本地引擎生成的只读 SQL，查看四家公司五年的毛利率走势。
+
+![消费股盈利能力问数实拍，包含只读校验、完整 SQL 和毛利率趋势图](docs/screenshots/ai_text_to_sql.png)
+
+**SQL 工作台** · 选择专题脚本或编写查询，按 `Ctrl + Enter` 执行并导出 CSV。
+
+![SQL 工作台的深色编辑器、只读校验和查询结果](docs/screenshots/sql_workbench.png)
 
 ---
 
@@ -63,7 +83,7 @@ flowchart LR
 
 ## 四、基于 2021–2025 真实数据的核心统计发现
 
-运行 `python analysis/sector_stats.py` 可自动复现完整假设检验并导出 [reports/industry_comparison_report.md](reports/industry_comparison_report.md)：
+运行 `python -m analysis.sector_stats` 可自动复现完整假设检验并导出 [reports/industry_comparison_report.md](reports/industry_comparison_report.md)：
 
 ### 1. 消费 vs 互联网结构性差异检验（2021–2025 年度面板）
 
@@ -98,36 +118,45 @@ flowchart LR
 
 ## 六、快速开始
 
-### 1. 安装依赖
+### 1. 启动本地看板
+
+建议使用 Python 3.12 虚拟环境。仓库已包含 `data/finsight.duckdb`，克隆后可以直接启动看板并使用免 Key 本地问数。
+
 ```bash
 git clone https://github.com/yuzhongyang952-max/FinSight.git
 cd FinSight
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-### 2. 启动 Web 分析看板（开箱即用）
-仓库已附带清洗完毕的 `data/processed/*.csv` 快照，首次运行可一键离线建库或在线更新：
+如需使用大模型，可在本地复制 `.env.example` 为 `.env`，填写对应服务的 API Key，或在侧栏输入。浏览器需要联网加载 ECharts 图表脚本。
+
+### 2. 部署到 Streamlit Community Cloud
+
+选择仓库 `yuzhongyang952-max/FinSight`、分支 `main` 和入口 `app.py`，在高级设置中选择 Python 3.12。使用仓库根目录的 `requirements.txt` 安装运行依赖。应用以只读方式打开随仓库提供的数据库。
+
+### 3. 可选：重建或更新数仓
+
+先停止本地应用，释放数据库连接。`requirements-etl.txt` 包含运行依赖和采集工具。离线重建与在线更新共用同一脚本，两种方式均需安装这份清单。
+
 ```bash
-# 方式 A：3 秒离线从 CSV 快照重建 DuckDB（推荐首次体验）
+python -m pip install -r requirements-etl.txt
+
+# 方式 A：从 data/processed/ 的 CSV 快照离线重建
 python etl/build_warehouse.py --from-csv
 
-# 方式 B：在线重新拉取东方财富 + Yahoo Finance 最新公开财报与行情
+# 方式 B：从东方财富和 Yahoo Finance 重新采集
 python etl/build_warehouse.py
-
-# 启动 Streamlit + ECharts 看板
-streamlit run app.py
 ```
 
-### 3. 运行统计报告与全链路自动化测试
+### 4. 运行测试和统计报告
+
 ```bash
-# 重新生成 Scipy 统计检验报告与高清图表
-python analysis/sector_stats.py
-
-# 运行 SQL 护栏、五表完整性、6 套 SQL 脚本与问数校验
 python tests/test_finsight.py
+python -m analysis.sector_stats
 ```
 
-*(可选)* 如需启用大模型实时 Text-to-SQL，复制 `.env.example` 为 `.env` 并填入 DeepSeek / 通义千问 / OpenAI API Key，或直接在页面左侧栏输入。
+在 Linux 上重新生成中文静态图表时，请安装支持中文的字体，如 Noto Sans CJK SC。
 
 ---
 
@@ -136,7 +165,9 @@ python tests/test_finsight.py
 ```text
 FinSight/
 ├── app.py                              # Streamlit + ECharts 四模块 Web 分析平台
-├── requirements.txt                    # Python 依赖清单
+├── requirements.txt                    # 看板与测试运行依赖
+├── requirements-etl.txt                # 运行依赖与数据采集工具
+├── docs/screenshots/                   # README 界面实拍图
 ├── .env.example                        # 大模型 API 环境变量示例
 ├── config/
 │   └── metrics_dict.json               # 五表 Schema 与业务指标口径词典（注入 Text-to-SQL）

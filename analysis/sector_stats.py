@@ -23,7 +23,7 @@ REPORT_DIR = ROOT_DIR / "reports"
 FIG_DIR = REPORT_DIR / "figures"
 
 # 配置中文字体兼容（Windows 微软雅黑 / SimHei / macOS / Linux 兜底）
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "PingFang SC", "DejaVu Sans"]
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
