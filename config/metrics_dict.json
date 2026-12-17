@@ -1,0 +1,91 @@
+{
+  "database": "DuckDB (finsight.duckdb)",
+  "currency_unit": "亿元人民币 (CNY 100M)",
+  "tables": {
+    "companies": {
+      "description": "20家互联网与消费代表上市公司基础信息表",
+      "columns": {
+        "ticker": "股票代码（主键，如 0700.HK / 600519.SH / PDD）",
+        "company_name": "公司中文简称（如 腾讯控股、阿里巴巴、拼多多、美团、贵州茅台）",
+        "company_name_en": "公司英文名",
+        "sector": "所属赛道，仅取值 '互联网' 或 '消费'",
+        "sub_sector": "细分行业（如 社交与游戏、综合电商、高端白酒、智能家电等）",
+        "market": "上市市场（HK / US / A股）",
+        "reporting_currency": "原财报币种（财务表中数值已按期末汇率统一换算为亿元人民币）",
+        "listed_year": "上市年份"
+      }
+    },
+    "income_statements": {
+      "description": "季度利润表（2021Q1-2025Q4，所有金额单位为亿元人民币）",
+      "columns": {
+        "ticker": "股票代码（联合主键）",
+        "report_date": "报告期期末日期（DATE，联合主键，如 2025-12-31）",
+        "fiscal_period": "会计期间标签（如 2025Q4）",
+        "fiscal_year": "会计年度（2021-2025）",
+        "fiscal_quarter": "季度（1-4）",
+        "revenue": "单季营业收入（亿元）",
+        "cost_of_revenue": "单季营业成本（亿元）",
+        "gross_profit": "单季毛利 = revenue - cost_of_revenue（亿元）",
+        "rd_expense": "单季研发费用（亿元）",
+        "selling_expense": "单季销售费用（亿元）",
+        "admin_expense": "单季管理费用（亿元）",
+        "operating_income": "单季营业利润（亿元）",
+        "net_income": "单季归母净利润（亿元）",
+        "non_gaap_net_income": "单季扣非/Non-GAAP净利润（亿元）"
+      }
+    },
+    "balance_sheets": {
+      "description": "季度资产负债表（2021Q1-2025Q4，单位：亿元人民币）",
+      "columns": {
+        "ticker": "股票代码（联合主键）",
+        "report_date": "报告期期末日期（DATE，联合主键）",
+        "fiscal_period": "会计期间标签",
+        "total_assets": "总资产（亿元）",
+        "total_liabilities": "总负债（亿元）",
+        "total_equity": "归母股东权益/净资产（亿元）",
+        "cash_and_equivalents": "货币资金及等价物（亿元）",
+        "accounts_receivable": "应收账款（亿元）",
+        "inventory": "存货（亿元）",
+        "current_assets": "流动资产（亿元）",
+        "current_liabilities": "流动负债（亿元）"
+      }
+    },
+    "cash_flows": {
+      "description": "季度现金流量表（2021Q1-2025Q4，单位：亿元人民币）",
+      "columns": {
+        "ticker": "股票代码（联合主键）",
+        "report_date": "报告期期末日期（DATE，联合主键）",
+        "fiscal_period": "会计期间标签",
+        "operating_cash_flow": "单季经营活动现金流净额 OCF（亿元）",
+        "investing_cash_flow": "单季投资活动现金流净额（亿元）",
+        "financing_cash_flow": "单季筹资活动现金流净额（亿元）",
+        "capex": "单季资本开支（正数口径，亿元）",
+        "free_cash_flow": "单季自由现金流 FCF = operating_cash_flow - capex（亿元）"
+      }
+    },
+    "valuations": {
+      "description": "日度市场行情与估值表（2021-01 至 2025-12 交易日数据）",
+      "columns": {
+        "ticker": "股票代码（联合主键）",
+        "trade_date": "交易日期（DATE，联合主键）",
+        "adj_close": "前复权收盘价（原币种）",
+        "market_cap_cny": "总市值（亿元人民币）",
+        "pe_ttm": "滚动市盈率 PE(TTM)，亏损公司可为 NULL 或负值",
+        "pb": "市净率 PB = 总市值 / 归母净资产",
+        "ps_ttm": "滚动市销率 PS(TTM) = 总市值 / 滚动12个月营收"
+      }
+    }
+  },
+  "metrics": {
+    "毛利率 (gross_margin_pct)": "gross_profit / NULLIF(revenue, 0) * 100",
+    "净利率 (net_margin_pct)": "net_income / NULLIF(revenue, 0) * 100",
+    "研发费用率 (rd_ratio_pct)": "rd_expense / NULLIF(revenue, 0) * 100",
+    "销售费用率 (selling_ratio_pct)": "selling_expense / NULLIF(revenue, 0) * 100",
+    "经营现金流转化率 / 净现比 (ocf_to_ni_ratio)": "operating_cash_flow / NULLIF(net_income, 0)",
+    "杜邦 ROE (dupont_roe_pct)": "(年度归母净利润 / 年度营收) * (年度营收 / 平均总资产) * (平均总资产 / 平均归母净资产) * 100",
+    "营收同比增速 (revenue_yoy_pct)": "(当季revenue - 去年同季revenue) / NULLIF(ABS(去年同季revenue), 0) * 100，使用 LAG(revenue, 4) OVER (PARTITION BY ticker ORDER BY report_date)",
+    "扣非净利同比增速 (non_gaap_yoy_pct)": "(当季non_gaap_net_income - 去年同季) / NULLIF(ABS(去年同季), 0) * 100",
+    "PE_TTM 历史分位数 (pe_percentile_pct)": "PERCENT_RANK() OVER (PARTITION BY ticker ORDER BY pe_ttm) * 100（仅统计 pe_ttm > 0 的有效交易日）",
+    "现金流背离预警": "年度累计 net_income > 0 且 净现比 (OCF / net_income) < 0.70"
+  }
+}
