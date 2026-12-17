@@ -5,47 +5,114 @@ ECharts 交互式图表组件封装（通过 Streamlit HTML 组件原生渲染 E
 from __future__ import annotations
 
 import json
-import uuid
-from typing import Any, Dict, List
+from copy import deepcopy
+from typing import Any, Dict
 
 import pandas as pd
-import streamlit.components.v1 as components
+import streamlit as st
+
+
+FONT = 'Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif'
+BLUE, TEAL = "#1D4ED8", "#0D9488"
+PALETTE = [BLUE, TEAL, "#D97706", "#7956CB", "#DC526B", "#0284C7",
+           "#475569", "#65A30D", "#A855F7", "#C2410C"]
+SECTORS = {"消费": BLUE, "互联网": TEAL}
+
+
+def style_plotly(fig):
+    fig.update_layout(
+        template="plotly_white", font=dict(family=FONT, color="#475569", size=12),
+        title_font=dict(size=15, color="#0F172A"), legend_title_text="",
+        legend=dict(orientation="h", y=-0.2), paper_bgcolor="white",
+        hoverlabel=dict(bgcolor="rgba(255,255,255,.94)", bordercolor="#E5EAF0",
+                        font=dict(family=FONT, color="#0F172A")),
+    )
+    for axis in (fig.update_xaxes, fig.update_yaxes):
+        axis(gridcolor="#E5EAF0", griddash="dash", zerolinecolor="#CBD5E1", automargin=True)
+    fig.update_traces(marker_opacity=0.78, marker_line_width=1, marker_line_color="white")
+    return fig
+
+
+def gradient(color, fade):
+    return dict(type="linear", x=0, y=0, x2=0, y2=1, colorStops=[
+        dict(offset=0, color=color), dict(offset=1, color=color + fade)
+    ])
+
+
+def themed_option(source):
+    option = deepcopy(source)
+    option.update(color=PALETTE, animationDuration=450, textStyle=dict(fontFamily=FONT, color="#475569"))
+    option.setdefault("tooltip", {}).update(
+        confine=True, backgroundColor="rgba(255,255,255,.91)", borderColor="#E5EAF0",
+        textStyle=dict(fontSize=12, color="#0F172A"),
+        extraCssText="backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 8px 26px #0f172a12",
+    )
+    if "title" in option:
+        option["title"].update(textStyle=dict(fontSize=14, color="#0F172A"))
+    if "legend" in option:
+        option["legend"].update(type="scroll", itemWidth=12, itemHeight=8, itemGap=18,
+                                textStyle=dict(fontSize=12, color="#475569"))
+    for axis in (option["xAxis"], option["yAxis"]):
+        axis.update(axisTick=dict(show=False), axisLine=dict(lineStyle=dict(color="#CBD5E1")))
+        axis.setdefault("axisLabel", {}).update(color="#64748B")
+        if axis["type"] == "value":
+            axis["splitLine"] = dict(lineStyle=dict(type="dashed", color="#E5EAF0"))
+    for index, series in enumerate(option["series"]):
+        color = PALETTE[index % len(PALETTE)]
+        if series["type"] == "line":
+            series.update(lineStyle=dict(width=2.5), emphasis=dict(focus="series"),
+                          areaStyle=dict(color=gradient(color, "00"), opacity=0.09))
+        elif series["type"] == "bar" and option["xAxis"]["type"] == "category":
+            series.update(itemStyle=dict(color=gradient(color, "BC"), borderRadius=[4, 4, 0, 0]))
+    return option
 
 
 def render_echarts(option: Dict[str, Any], height: int = 400) -> None:
-    """在 Streamlit 中渲染原生 ECharts 5 交互图表。"""
-    dom_id = f"echarts_{uuid.uuid4().hex[:10]}"
-    option_json = json.dumps(option, ensure_ascii=False, default=str)
+    # Keep query output inside the data literal even when a label contains HTML.
+    option_json = json.dumps(themed_option(option), ensure_ascii=False, default=str).replace("<", r"\u003c")
     html = f"""
     <!DOCTYPE html>
     <html>
     <head>
       <meta charset="utf-8" />
-      <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
       <style>
-        html, body {{ margin: 0; padding: 0; background: transparent; }}
-        #{dom_id} {{ width: 100%; height: {height}px; }}
+        html, body {{ margin: 0; padding: 0; background: transparent; font-variant-numeric: tabular-nums; }}
+        #chart {{ width: 100%; height: {height}px; }}
       </style>
     </head>
     <body>
-      <div id="{dom_id}"></div>
+      <div id="chart"></div>
       <script>
-        (function() {{
-          var el = document.getElementById("{dom_id}");
+        (async function() {{
+          for (const url of [
+            "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js",
+            "https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"
+          ]) {{
+            await new Promise(resolve => {{
+              const script = document.createElement("script");
+              script.onload = script.onerror = resolve;
+              script.src = url;
+              document.head.appendChild(script);
+              setTimeout(resolve, 6000);
+            }});
+            if (window.echarts) break;
+          }}
+          var el = document.getElementById("chart");
           if (typeof echarts === "undefined") {{
-            el.innerHTML = '<div style="padding:20px;color:#666;font-size:13px;">图表脚本加载中或处于离线环境，请查看下方数据表。</div>';
+            el.innerHTML = '<div style="padding:20px;color:#666;font-size:13px;">图表资源加载失败，请检查网络并刷新。</div>';
             return;
           }}
           var chart = echarts.init(el);
           var option = {option_json};
           chart.setOption(option);
-          window.addEventListener("resize", function() {{ chart.resize(); }});
+          new ResizeObserver(() => chart.resize()).observe(el);
         }})();
       </script>
     </body>
     </html>
     """
-    components.html(html, height=height + 8, scrolling=False)
+    st.iframe(html, height=height, alt=option.get("title", {}).get("text", "财务指标图表"))
 
 
 def build_auto_echarts_option(df: pd.DataFrame, chart_type: str, title: str = "查询结果可视化") -> Dict[str, Any] | None:
@@ -67,20 +134,20 @@ def build_auto_echarts_option(df: pd.DataFrame, chart_type: str, title: str = "�
         years = sorted(df["fiscal_year"].dropna().unique().tolist())
         x_labels = [str(int(y)) for y in years]
         series = []
-        if group_col:
-            for name, grp in df.groupby(group_col):
-                y_map = dict(zip(grp["fiscal_year"], grp[val_col]))
-                series.append(
-                    {
-                        "name": str(name),
-                        "type": "line",
-                        "smooth": True,
-                        "symbolSize": 7,
-                        "data": [None if pd.isna(y_map.get(y)) else round(float(y_map.get(y)), 2) for y in years],
-                    }
-                )
+        groups = df.groupby(group_col) if group_col else [(val_col, df)]
+        for name, grp in groups:
+            y_map = dict(zip(grp["fiscal_year"], grp[val_col]))
+            series.append(
+                {
+                    "name": str(name),
+                    "type": "line",
+                    "smooth": True,
+                    "symbolSize": 7,
+                    "data": [None if pd.isna(y_map.get(y)) else round(float(y_map.get(y)), 2) for y in years],
+                }
+            )
         return {
-            "title": {"text": f"{title}（指标：{val_col}）", "left": "left", "textStyle": {"fontSize": 14, "color": "#1E3A5F"}},
+            "title": {"text": f"{title}（指标：{val_col}）", "left": "left"},
             "tooltip": {"trigger": "axis"},
             "legend": {"top": 30, "type": "scroll"},
             "grid": {"left": "6%", "right": "4%", "top": 72, "bottom": 36, "containLabel": True},
@@ -94,20 +161,18 @@ def build_auto_echarts_option(df: pd.DataFrame, chart_type: str, title: str = "�
     plot_df = df.head(20).copy()
     val_cols = num_cols[:2]
     x_data = [str(v) for v in plot_df[label_col].tolist()]
-    palette = ["#2E6B9E", "#D97736", "#2A9D8F", "#6C757D"]
     series = []
-    for idx, col in enumerate(val_cols):
+    for col in val_cols:
         series.append(
             {
                 "name": col,
                 "type": "bar",
                 "barMaxWidth": 34,
-                "itemStyle": {"color": palette[idx % len(palette)], "borderRadius": [4, 4, 0, 0]},
                 "data": [None if pd.isna(v) else round(float(v), 2) for v in plot_df[col].tolist()],
             }
         )
     return {
-        "title": {"text": title, "left": "left", "textStyle": {"fontSize": 14, "color": "#1E3A5F"}},
+        "title": {"text": title, "left": "left"},
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
         "legend": {"top": 28},
         "grid": {"left": "5%", "right": "4%", "top": 68, "bottom": 55, "containLabel": True},

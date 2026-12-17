@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="FinSight">
+  <rect width="40" height="40" rx="11" fill="#102454"/>
+  <path d="M9 29v-6m7 6V18m7 11v-8m7 8V14" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="m8 17 8-6 7 3 7-7" fill="none" stroke="white" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
